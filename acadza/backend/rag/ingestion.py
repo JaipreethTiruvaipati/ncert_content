@@ -3,9 +3,7 @@ import chromadb
 from llama_index.core import Document, VectorStoreIndex, StorageContext
 from llama_index.core.ingestion import IngestionPipeline
 from llama_index.core.node_parser import SentenceSplitter
-from llama_index.core.extractors import KeywordExtractor
-from llama_index.embeddings.ollama import OllamaEmbedding
-from llama_index.llms.ollama import Ollama
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
 from scraper.pdf_parser import ChapterRaw
@@ -27,7 +25,7 @@ def build_llama_documents(chapter_raw: ChapterRaw) -> list[Document]:
         metadata = {
             "chapter_id": chapter_raw.chapter_id,
             "page_number": page.page_number,
-            "image_ids": page.image_ids,
+            "image_ids": ",".join(page.image_ids) if page.image_ids else "",
             "source": "ncert_official",
         }
         doc = Document(
@@ -43,7 +41,7 @@ def build_llama_documents(chapter_raw: ChapterRaw) -> list[Document]:
 async def index_chapter(chapter_raw: ChapterRaw) -> None:
     """
     Build and persist a ChromaDB index for a chapter using LlamaIndex
-    IngestionPipeline with chunking, keyword extraction, and Ollama embeddings.
+    IngestionPipeline with chunking and HuggingFace embeddings.
     Skips re-indexing if the collection already exists.
     """
     collection_name = chapter_raw.chapter_id
@@ -59,15 +57,8 @@ async def index_chapter(chapter_raw: ChapterRaw) -> None:
 
     logger.info(f"Building RAG index for {collection_name}...")
 
-    embed_model = OllamaEmbedding(
-        model_name=settings.OLLAMA_MODEL_EMBEDDING,
-        base_url=settings.OLLAMA_BASE_URL,
-    )
-    llm = Ollama(
-        model=settings.OLLAMA_MODEL_GENERATION,
-        base_url=settings.OLLAMA_BASE_URL,
-        temperature=0.1,
-        request_timeout=180.0,
+    embed_model = HuggingFaceEmbedding(
+        model_name=settings.EMBEDDING_MODEL,
     )
 
     chroma_collection = chroma_client.get_or_create_collection(collection_name)
@@ -82,7 +73,6 @@ async def index_chapter(chapter_raw: ChapterRaw) -> None:
                 chunk_size=512,
                 chunk_overlap=50,
             ),
-            KeywordExtractor(llm=llm, keywords=10),
             embed_model,
         ],
         vector_store=vector_store,

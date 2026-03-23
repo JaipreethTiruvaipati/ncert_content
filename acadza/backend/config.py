@@ -5,12 +5,17 @@ from functools import lru_cache
 
 
 class Settings(BaseSettings):
-    # Ollama / AI
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL_GENERATION: str = "qwen2.5:7b"
-    OLLAMA_MODEL_EMBEDDING: str = "nomic-embed-text"
-    OLLAMA_TEMPERATURE: float = 0.2
-    OLLAMA_MAX_TOKENS: int = 4096
+    # Embeddings (local - via HuggingFace)
+    EMBEDDING_MODEL: str = "BAAI/bge-m3"
+
+    # Cloud LLM (Gemini)
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_TEMPERATURE: float = 0.2
+    GEMINI_MAX_TOKENS: int = 8192
+
+    # Cost limits
+    MAX_COST_PER_CHAPTER: float = 0.50
 
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./storage/acadza.db"
@@ -24,7 +29,7 @@ class Settings(BaseSettings):
     # App
     APP_ENV: str = "development"
     LOG_LEVEL: str = "INFO"
-    ALLOWED_ORIGINS: str = "http://localhost:3000"
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:3001,http://localhost:3002"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

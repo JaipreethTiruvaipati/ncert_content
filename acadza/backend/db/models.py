@@ -47,6 +47,10 @@ class NCERTImage(Base):
     caption = Column(Text)
     width = Column(Integer)
     height = Column(Integer)
+    image_type = Column(String, default="unknown")     # "diagram" | "photo" | "chart" | "table"
+    has_text_overlay = Column(Boolean, default=False)  # Flagged for VLM review
+    description = Column(Text)                         # Filled by VLM analysis
+    diagram_labels = Column(JSON)                      # Labeled parts from VLM
 
     chapter = relationship("Chapter", back_populates="images")
 

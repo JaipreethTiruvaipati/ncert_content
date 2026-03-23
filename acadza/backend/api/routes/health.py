@@ -9,28 +9,27 @@ router = APIRouter()
 @router.get("/api/health")
 async def health_check():
     """
-    Health check — verifies Ollama connectivity, ChromaDB path, and DB.
+    Health check — verifies Gemini API, ChromaDB path, and DB.
     Returns status for each dependency.
     """
     result = {
         "service": "Acadza API",
-        "ollama": "unknown",
+        "gemini": "unknown",
         "chromadb": "unknown",
         "db": "unknown",
-        "models_available": [],
     }
 
-    # Check Ollama
+    # Check Gemini API
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            response = await client.get(f"{settings.OLLAMA_BASE_URL}/api/tags")
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}",
+                params={"key": settings.GEMINI_API_KEY},
+            )
             response.raise_for_status()
-            tags_data = response.json()
-            models = [m["name"] for m in tags_data.get("models", [])]
-            result["ollama"] = "ok"
-            result["models_available"] = models
+            result["gemini"] = "ok"
     except Exception as e:
-        result["ollama"] = f"error: {str(e)[:100]}"
+        result["gemini"] = f"error: {str(e)[:100]}"
 
     # Check ChromaDB path
     chroma_path = Path(settings.CHROMA_PATH)

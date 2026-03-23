@@ -2,7 +2,7 @@ from pathlib import Path
 import chromadb
 from llama_index.core import VectorStoreIndex
 from llama_index.core.postprocessor import SimilarityPostprocessor
-from llama_index.embeddings.ollama import OllamaEmbedding
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
 from config import settings
@@ -17,15 +17,14 @@ class NCERTRetriever:
     Caches the loaded index AND embed_model in memory for fast repeated queries.
     """
     _index_cache: dict[str, VectorStoreIndex] = {}
-    _embed_model_cache: OllamaEmbedding | None = None
+    _embed_model_cache: HuggingFaceEmbedding | None = None
 
     @classmethod
-    def get_embed_model(cls) -> OllamaEmbedding:
+    def get_embed_model(cls) -> HuggingFaceEmbedding:
         """Return cached embed_model to avoid re-initialization."""
         if cls._embed_model_cache is None:
-            cls._embed_model_cache = OllamaEmbedding(
-                model_name=settings.OLLAMA_MODEL_EMBEDDING,
-                base_url=settings.OLLAMA_BASE_URL,
+            cls._embed_model_cache = HuggingFaceEmbedding(
+                model_name=settings.EMBEDDING_MODEL,
             )
         return cls._embed_model_cache
 

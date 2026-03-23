@@ -101,10 +101,20 @@ async def update_pipeline_status(
 # ──────────────────────────────────────────────────────────────────────────────
 
 async def save_images(db: AsyncSession, images) -> None:
-    """Bulk-insert extracted NCERT images (skips duplicates)."""
+    """Bulk-insert extracted NCERT images (skips duplicates, updates VLM fields)."""
     for img in images:
         existing = await db.get(NCERTImage, img.image_id)
-        if not existing:
+        if existing:
+            # Update VLM analysis results if available
+            if hasattr(img, 'description') and img.description:
+                existing.description = img.description
+            if hasattr(img, 'diagram_labels') and img.diagram_labels:
+                existing.diagram_labels = img.diagram_labels
+            if hasattr(img, 'image_type') and img.image_type != 'unknown':
+                existing.image_type = img.image_type
+            if hasattr(img, 'has_text_overlay'):
+                existing.has_text_overlay = img.has_text_overlay
+        else:
             record = NCERTImage(
                 id=img.image_id,
                 chapter_id=img.chapter_id,
@@ -112,7 +122,11 @@ async def save_images(db: AsyncSession, images) -> None:
                 image_path=img.image_path,
                 width=img.width,
                 height=img.height,
-                caption=img.caption,
+                caption=getattr(img, 'caption', ''),
+                image_type=getattr(img, 'image_type', 'unknown'),
+                has_text_overlay=getattr(img, 'has_text_overlay', False),
+                description=getattr(img, 'description', None),
+                diagram_labels=getattr(img, 'diagram_labels', None),
             )
             db.add(record)
     await db.commit()

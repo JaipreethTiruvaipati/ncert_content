@@ -40,26 +40,48 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function BrowsePage() {
   const searchParams = useSearchParams()
-  const defaultClass = Number(searchParams.get('class')) || 8
+  const urlClass = Number(searchParams.get('class')) || 8
 
   const [catalog, setCatalog] = useState<ClassData[]>([])
-  const [selectedClass, setSelectedClass] = useState(defaultClass)
+  const [selectedClass, setSelectedClass] = useState<number>(urlClass)
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [triggering, setTriggering] = useState<string | null>(null)
 
+  // Sync selectedClass with URL parameter
   useEffect(() => {
+    setSelectedClass(urlClass)
+  }, [urlClass])
+
+  useEffect(() => {
+    console.log('Fetching catalog...')
     fetch(`${API}/api/catalog`)
       .then(r => r.json())
       .then(d => {
+        console.log('Catalog loaded:', d.classes?.length, 'classes')
         setCatalog(d.classes || [])
         setLoading(false)
       })
-      .catch(() => setLoading(false))
+      .catch(e => {
+        console.error('Catalog fetch failed:', e)
+        setLoading(false)
+      })
   }, [])
 
   const classData = catalog.find(c => c.class_num === selectedClass)
   const subjectData = classData?.subjects.find(s => s.key === selectedSubject)
+
+  // Debug logging
+  useEffect(() => {
+    console.log('BrowsePage render:', {
+      selectedClass,
+      selectedSubject,
+      classData: classData ? `found (${classData.subjects.length} subjects)` : 'NOT FOUND',
+      subjectData: subjectData ? `found (${subjectData.chapters.length} chapters)` : 'NOT FOUND',
+      catalogLength: catalog.length,
+      catalogSample: catalog[0]?.class_num
+    })
+  }, [selectedClass, selectedSubject, classData, subjectData, catalog.length])
 
   const handleTrigger = async (chapterId: string, classNum: number, subject: string, chapterNum: number) => {
     setTriggering(chapterId)
@@ -118,24 +140,33 @@ export default function BrowsePage() {
         <div className="glass rounded-2xl p-5">
           <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Subject</h2>
           <div className="space-y-2">
-            {classData?.subjects.map(sub => (
-              <button
-                key={sub.key}
-                id={`select-subject-${sub.key}`}
-                onClick={() => setSelectedSubject(sub.key)}
-                className={`w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 ${
-                  selectedSubject === sub.key
-                    ? 'bg-saffron-500/20 text-saffron-400 border border-saffron-500/30'
-                    : 'text-slate-300 hover:bg-white/5'
-                }`}
-              >
-                <span className="text-lg">{SUBJECT_ICONS[sub.key] || '📚'}</span>
-                <div>
-                  <div className="font-medium text-sm">{sub.display_name}</div>
-                  <div className="text-xs text-slate-500">{sub.chapters.length} chapters</div>
-                </div>
-              </button>
-            ))}
+            {!classData ? (
+              <div className="text-slate-500 text-sm text-center py-8">Loading subjects...</div>
+            ) : classData.subjects.length === 0 ? (
+              <div className="text-slate-500 text-sm text-center py-8">No subjects found</div>
+            ) : (
+              classData.subjects.map(sub => (
+                <button
+                  key={sub.key}
+                  id={`select-subject-${sub.key}`}
+                  onClick={() => {
+                    console.log('Subject clicked:', sub.key, sub.display_name)
+                    setSelectedSubject(sub.key)
+                  }}
+                  className={`w-full text-left px-4 py-3 rounded-xl transition-all flex items-center gap-3 ${
+                    selectedSubject === sub.key
+                      ? 'bg-saffron-500/20 text-saffron-400 border border-saffron-500/30'
+                      : 'text-slate-300 hover:bg-white/5'
+                  }`}
+                >
+                  <span className="text-lg">{SUBJECT_ICONS[sub.key] || '📚'}</span>
+                  <div>
+                    <div className="font-medium text-sm">{sub.display_name}</div>
+                    <div className="text-xs text-slate-500">{sub.chapters.length} chapters</div>
+                  </div>
+                </button>
+              ))
+            )}
           </div>
         </div>
 
@@ -146,6 +177,9 @@ export default function BrowsePage() {
           </h2>
           {!selectedSubject && (
             <div className="text-slate-500 text-sm text-center py-8">← Pick a subject first</div>
+          )}
+          {selectedSubject && !subjectData && (
+            <div className="text-slate-500 text-sm text-center py-8">Subject not found in class data</div>
           )}
           <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
             {subjectData?.chapters.map(ch => (
